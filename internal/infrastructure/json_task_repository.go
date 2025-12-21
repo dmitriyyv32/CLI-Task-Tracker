@@ -53,7 +53,7 @@ func (r *JSONTaskRepo) GetAll() ([]*domain.Task, error) {
 	return r.load()
 }
 
-func (r *JSONTaskRepo) GetByID(id int) ([]*domain.Task, error) {
+func (r *JSONTaskRepo) GetByID(id int) (*domain.Task, error) {
 	tasks, err := r.load()
 	if err != nil {
 		return nil, err
@@ -108,8 +108,14 @@ func (r *JSONTaskRepo) Delete(id int) error {
 	}
 
 	idx := -1
-	for idx == 1 {
-		return errors.New("task no found")
+	for i, t := range tasks {
+		if t.ID == id {
+			idx = i
+			break
+		}
+	}
+	if idx == -1 {
+		return errors.New("task not found")
 	}
 
 	tasks = append(tasks[:idx], tasks[idx+1:]...)

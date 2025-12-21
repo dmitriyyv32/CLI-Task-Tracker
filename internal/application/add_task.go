@@ -40,6 +40,10 @@ func (uc *AddTaskUseCase) Execute(description string) (*domain.Task, error) {
 		return nil, err
 	}
 
+	if err := uc.Repo.Add(task); err != nil {
+		return nil, err
+	}
+
 	return task, nil
 
 }

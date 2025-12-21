@@ -42,4 +42,16 @@ func (t *Task) UpdateDescription(newDescription string) error {
 	t.Description = newDescription
 	return nil
 }
-func NewTask(id int, description string, now time.Time) (*Task, error)
+func NewTask(id int, description string, now time.Time) (*Task, error) {
+	if strings.TrimSpace(description) == "" {
+		return nil, errors.New("description cannot be empty")
+	}
+	return &Task{
+		ID:          id,
+		Description: description,
+		Status:      StatusToDo,
+		CreatedAt:   now,
+		UpdatedAt:   now,
+	}, nil
+
+}
