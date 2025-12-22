@@ -24,6 +24,9 @@ func main() {
 	addUC := application.AddTaskUseCase{Repo: repo, Now: now}
 	listUC := application.ListTasksUseCase{Repo: repo}
 	updateUC := application.UpdateTaskUseCase{Repo: repo, Now: now}
+	markInProgressUC := application.MarkTaskProgressUseCase{Repo: repo, Now: now}
+	markDoneUC := application.MarkDoneUseCase{Repo: repo, Now: now}
+	deleteUC := application.DeleteTaskUseCase{Repo: repo}
 
 	command := args[0]
 
@@ -34,6 +37,12 @@ func main() {
 		handleList(&listUC, args[1:])
 	case "update":
 		handleUpdate(&updateUC, args[1:])
+	case "mark-in-progress":
+		handleMarkInProgress(&markInProgressUC, args[1:])
+	case "mark-done":
+		handleMarkDone(&markDoneUC, args[1:])
+	case "delete":
+		handleDelete(&deleteUC, args[1:])
 	default:
 		fmt.Println("Unknown command:", command)
 		printHelp()
@@ -47,6 +56,9 @@ func printHelp() {
 	fmt.Println("  taskcli add \"description\"")
 	fmt.Println("  taskcli list [todo|in-progress|done]")
 	fmt.Println("  taskcli update <id> \"new description\"")
+	fmt.Println("  taskcli mark-in-progress <id>")
+	fmt.Println("  taskcli mark-done <id>")
+	fmt.Println("  taskcli deleted")
 }
 
 // == add ==
@@ -131,4 +143,96 @@ func handleUpdate(uc *application.UpdateTaskUseCase, args []string) {
 	}
 
 	fmt.Printf("Task updated successfully (ID: %d)\n", task.ID)
+}
+
+// == mark-in-progress ==
+func handleMarkInProgress(uc *application.MarkTaskProgressUseCase, args []string) {
+	if len(args) == 0 {
+		fmt.Println("Error: task id is required")
+		fmt.Println("Usage: taskcli mark-in-progress <id>")
+		return
+	}
+
+	id := 0
+	if _, err := fmt.Sscanf(args[0], "%d", &id); err != nil {
+		fmt.Println("Error: invalid task id")
+		return
+	}
+
+	task, err := uc.Execute(id)
+	if err != nil {
+		fmt.Println("Error marking task in-progress", err)
+		return
+	}
+
+	fmt.Printf("Task marked as in-progress (ID: %d)\n", task.ID)
+
+}
+
+// == mark done ==
+func handleMarkDone(uc *application.MarkDoneUseCase, args []string) {
+	if len(args) == 0 {
+		fmt.Println("Error: task id is required")
+		fmt.Println("Usage: taskcli mark-in-done <id>")
+		return
+	}
+
+	id := 0
+	if _, err := fmt.Sscanf(args[0], "%d", &id); err != nil {
+		fmt.Println("Error: invalid task id")
+		return
+	}
+
+	task, err := uc.Execute(id)
+	if err != nil {
+		fmt.Println("Error marking task done", err)
+		return
+	}
+
+	fmt.Printf("Task marked as done (ID: %d)\n", task.ID)
+}
+
+// == delete ==
+func handleDelete(uc *application.DeleteTaskUseCase, args []string) {
+	if len(args) == 0 {
+		fmt.Println("Error: task id is deleted")
+		fmt.Println("Usage: taskcli delete <id>")
+		return
+	}
+
+	if args[0] == "all" {
+		tasks, err := uc.Repo.GetAll()
+		if err != nil {
+			fmt.Println("Error getting tasks", err)
+			return
+		}
+
+		if len(tasks) == 0 {
+			fmt.Println("No tasks to delete")
+			return
+		}
+
+		for _, t := range tasks {
+			if err := uc.Execute(t.ID); err != nil {
+				fmt.Println("Error deleting task:", err)
+				return
+			}
+		}
+		fmt.Println("All tasks deleted successfully")
+		return
+	}
+
+	id := 0
+	if _, err := fmt.Sscanf(args[0], "%d", &id); err != nil {
+		fmt.Println("Error: invalid task id")
+		return
+	}
+
+	err := uc.Execute(id)
+	if err != nil {
+		fmt.Println("Error deleted task", err)
+		return
+	}
+
+	fmt.Printf("Task deleted as done (ID: %d)\n", id)
 }
